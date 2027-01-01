@@ -55,10 +55,11 @@ class ChatService extends ChangeNotifier {
     return _rooms.firstWhere((r) => r.id == data['roomId']);
   }
 
-  Future<void> sendMessage(int roomId, String content) async {
+  Future<void> sendMessage(int roomId, String content, {int? ttlSeconds}) async {
     await _api.post('/messages/room/$roomId', {
       'content': content,
       'messageType': 'TEXT',
+      if (ttlSeconds != null) 'ttlSeconds': ttlSeconds,
     });
   }
 
