@@ -15,6 +15,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.scheduling.annotation.Scheduled;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @Service
@@ -29,7 +31,7 @@ public class MessageService {
     private final FirebaseService firebaseService;
 
     @Transactional
-    public Message sendMessage(Long senderId, Long roomId, String content, Message.MessageType type) {
+    public Message sendMessage(Long senderId, Long roomId, String content, Message.MessageType type, Integer ttlSeconds) {
         User sender = userRepository.findById(senderId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -47,6 +49,8 @@ public class MessageService {
                 .content(content)
                 .messageType(type)
                 .status(Message.MessageStatus.SENT)
+                .expiresAt(ttlSeconds != null && ttlSeconds > 0
+                        ? LocalDateTime.now().plusSeconds(ttlSeconds) : null)
                 .build();
 
         message = messageRepository.save(message);
@@ -59,6 +63,12 @@ public class MessageService {
         sendPushToOfflineMembers(room, sender, content, message.getId());
 
         return message;
+    }
+
+    @Scheduled(fixedRate = 60000)
+    @Transactional
+    public void purgeExpiredMessages() {
+        messageRepository.deleteByExpiresAtBefore(LocalDateTime.now());
     }
 
     public Page<Message> getRoomMessages(Long roomId, Long userId, int page, int size) {
@@ -106,7 +116,9 @@ public class MessageService {
                 "sender",    message.getSender().getDisplayName(),
                 "content",   message.getContent(),
                 "msgType",   message.getMessageType().name(),
-                "createdAt", message.getCreatedAt().toString()
+                "createdAt", message.getCreatedAt().toString(),
+                "expiresAt", message.getExpiresAt() != null
+                        ? message.getExpiresAt().toString() : null
         );
     }
 }

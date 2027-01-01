@@ -26,9 +26,11 @@ public class MessageController {
         Long userId = extractUserId(userDetails);
         String content  = body.get("content");
         String typeStr  = body.getOrDefault("messageType", "TEXT");
+        String ttlStr   = body.get("ttlSeconds");
+        Integer ttl     = (ttlStr != null && !ttlStr.isBlank()) ? Integer.valueOf(ttlStr) : null;
         Message.MessageType type = Message.MessageType.valueOf(typeStr);
 
-        Message message = messageService.sendMessage(userId, roomId, content, type);
+        Message message = messageService.sendMessage(userId, roomId, content, type, ttl);
         return ResponseEntity.ok(Map.of(
                 "id",        message.getId(),
                 "content",   message.getContent(),

@@ -43,6 +43,7 @@ class MessageModel {
   final String messageType;
   final String status;
   final DateTime createdAt;
+  final DateTime? expiresAt;
 
   MessageModel({
     required this.id,
@@ -53,6 +54,7 @@ class MessageModel {
     this.messageType = 'TEXT',
     this.status = 'SENT',
     required this.createdAt,
+    this.expiresAt,
   });
 
   factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
@@ -64,6 +66,7 @@ class MessageModel {
         messageType: json['msgType'] ?? 'TEXT',
         status: json['status'] ?? 'SENT',
         createdAt: DateTime.parse(json['createdAt']),
+        expiresAt: json['expiresAt'] != null ? DateTime.parse(json['expiresAt']) : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -75,7 +78,20 @@ class MessageModel {
         'msgType': messageType,
         'status': status,
         'createdAt': createdAt.toIso8601String(),
+        'expiresAt': expiresAt?.toIso8601String(),
       };
+
+  bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
+
+  String get ttlLabel {
+    if (expiresAt == null) return '';
+    final diff = expiresAt!.difference(DateTime.now());
+    if (diff.isNegative) return 'Disappeared';
+    if (diff.inSeconds < 60) return 'Disappears in ${diff.inSeconds}s';
+    final mins = diff.inMinutes;
+    if (mins < 60) return 'Disappears in ${mins}m';
+    return 'Disappears in ${(diff.inHours / 60).round()}h';
+  }
 }
 
 // ─── ChatRoom Model ───────────────────────────────────────────────────────────

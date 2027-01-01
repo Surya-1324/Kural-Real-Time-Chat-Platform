@@ -72,7 +72,20 @@ class MessageBubble extends StatelessWidget {
                       ),
                     ),
                   Text(message.content, style: TextStyle(color: textColor)),
-                  const SizedBox(height: 4),
+                  if (message.expiresAt != null) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.timer_outlined, size: 12, color: textColor.withOpacity(0.7)),
+                        const SizedBox(width: 2),
+                        Text(
+                          message.ttlLabel,
+                          style: TextStyle(fontSize: 10, color: textColor.withOpacity(0.7)),
+                        ),
+                      ],
+                    ),
+                  ],
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

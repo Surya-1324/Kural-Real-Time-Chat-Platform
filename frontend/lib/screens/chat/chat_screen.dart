@@ -20,6 +20,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _isTyping      = false;
   bool _otherTyping   = false;
   String? _typingUser;
+  int? _ttlSeconds;
 
   @override
   void initState() {
@@ -34,6 +35,14 @@ class _ChatScreenState extends State<ChatScreen> {
     chat.loadMessages(widget.room.id);
     ws.subscribeToRoom(widget.room.id);
     chat.markRead(widget.room.id);
+
+    ws.onMessage = (payload) {
+      if (payload['type'] != 'NEW_MESSAGE') return;
+      final msg = MessageModel.fromJson(payload);
+      if (msg.roomId == widget.room.id) {
+        chat.addIncomingMessage(msg);
+      }
+    };
 
     ws.onTyping = (payload) {
       final auth = context.read<AuthService>();
@@ -51,8 +60,49 @@ class _ChatScreenState extends State<ChatScreen> {
     final content = _msgCtrl.text.trim();
     if (content.isEmpty) return;
     _msgCtrl.clear();
-    context.read<ChatService>().sendMessage(widget.room.id, content);
+    context.read<ChatService>().sendMessage(widget.room.id, content, ttlSeconds: _ttlSeconds);
     _scrollToBottom();
+  }
+
+  void _pickTtl() {
+    showModalBottomSheet<int?>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Disappearing: Never'),
+              onTap: () { Navigator.pop(ctx); setState(() => _ttlSeconds = null); },
+            ),
+            const Divider(),
+            _ttlTile(ctx, '10 seconds', 10),
+            _ttlTile(ctx, '1 minute', 60),
+            _ttlTile(ctx, '5 minutes', 300),
+            _ttlTile(ctx, '1 hour', 3600),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatTtl(int seconds) {
+    if (seconds < 60) return '$seconds s';
+    if (seconds < 3600) return '${seconds ~/ 60} min';
+    return '${seconds ~/ 3600} h';
+  }
+
+  Widget _ttlTile(BuildContext ctx, String label, int seconds) {
+    return ListTile(
+      leading: const Icon(Icons.timer_outlined),
+      title: Text('Disappear after $label'),
+      trailing: _ttlSeconds == seconds ? const Icon(Icons.check) : null,
+      onTap: () {
+        Navigator.pop(ctx);
+        setState(() => _ttlSeconds = seconds);
+      },
+    );
   }
 
   void _onTypingChanged(String value) {
@@ -145,6 +195,16 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Row(
         children: [
           IconButton(icon: const Icon(Icons.attach_file), onPressed: () {}),
+          IconButton(
+            icon: Icon(
+              _ttlSeconds == null ? Icons.timer_outlined : Icons.timer,
+              color: _ttlSeconds == null ? null : Colors.orange,
+            ),
+            tooltip: _ttlSeconds == null
+                ? 'Set disappearing timer'
+                : 'Disappearing: ${_formatTtl(_ttlSeconds!)}',
+            onPressed: _pickTtl,
+          ),
           Expanded(
             child: TextField(
               controller: _msgCtrl,
