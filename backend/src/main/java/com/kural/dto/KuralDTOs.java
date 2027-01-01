@@ -63,6 +63,7 @@ class MessageDTO {
 class SendMessageRequest {
     @NotBlank private String content;
     private Message.MessageType messageType = Message.MessageType.TEXT;
+    private Integer ttlSeconds; // disappearing message TTL (null = never)
 }
 
 // ─── Room DTOs ────────────────────────────────────────────────────────────────

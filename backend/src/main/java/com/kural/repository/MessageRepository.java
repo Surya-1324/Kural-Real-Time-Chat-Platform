@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -21,6 +22,7 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     @Query("UPDATE Message m SET m.status = 'READ' WHERE m.room.id = :roomId AND m.sender.id != :userId AND m.status != 'READ'")
     void markRoomMessagesAsRead(Long roomId, Long userId);
 
-    @Query("SELECT m FROM Message m WHERE m.room.id = :roomId ORDER BY m.createdAt DESC LIMIT 1")
-    Message findLastMessageByRoomId(Long roomId);
+    @Modifying
+    @Query("DELETE FROM Message m WHERE m.expiresAt IS NOT NULL AND m.expiresAt < :now")
+    void deleteByExpiresAtBefore(LocalDateTime now);
 }
